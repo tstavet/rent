@@ -77,15 +77,41 @@
   .answer .t{font-weight:700;font-size:15px}
   .answer .v{font-family:'Fraunces',serif;font-size:30px;font-weight:700;white-space:nowrap}
 
-  /* PAYCHECK TABLE */
-  .sched{margin-top:12px;border-top:1px solid var(--line)}
-  .srow{
-    display:flex;justify-content:space-between;gap:12px;
-    padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;
+  /* STEP 4 VISUALS */
+  .howto{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .ht{
+    background:#fff;border:2px solid var(--ink);border-radius:5px;
+    padding:12px;font-size:13px;color:var(--slate);line-height:1.45;
   }
-  .srow .l{color:var(--slate)}
-  .srow .r{font-family:'JetBrains Mono',monospace;font-weight:600;white-space:nowrap}
-  .srow.hl .r{color:var(--pay)}
+  .ht b{color:#101418;font-size:14px}
+  .ht-n{
+    font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;
+    background:var(--ink);color:#fff;border-radius:3px;padding:1px 6px;
+    display:inline-block;margin-bottom:7px;
+  }
+
+  .balwrap{background:#fff;border:2px solid var(--ink);border-radius:5px;padding:14px;margin-top:10px}
+  .bal-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .bal-head b{font-size:14px}
+  .bal-peak{font-size:12px;color:var(--slate);font-family:'JetBrains Mono',monospace}
+  .balgrid{display:grid;gap:3px;align-items:end;height:110px}
+  .bcol{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .bbar{width:100%;border-radius:2px 2px 0 0;transition:height .5s cubic-bezier(.4,0,.2,1);min-height:2px}
+  .bbar.up{background:var(--free);border:1.5px solid var(--ink);border-bottom:0}
+  .bbar.dn{background:var(--pay)}
+  .blab{
+    font-family:'JetBrains Mono',monospace;font-size:9px;text-align:center;
+    color:var(--slate);padding-top:5px;border-top:2px solid var(--ink);margin-top:3px;
+  }
+  .bal-axis{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--slate)}
+  .ba-l{display:flex;align-items:center;gap:5px}
+  .ba-l i{width:10px;height:10px;border-radius:2px;display:block;flex-shrink:0}
+  .ba-l i.up{background:var(--free);border:1.5px solid var(--ink)}
+  .ba-l i.dn{background:var(--pay)}
+
+  .kicker{font-size:16px;color:var(--slate);margin-top:14px}
+  .kicker b{color:var(--pay);font-weight:700}
+  .strike{text-decoration:line-through;opacity:.65}
 
   /* CHART */
   .chart{border:2px solid var(--ink);border-radius:6px;padding:18px 16px 14px;margin-top:34px}
@@ -123,6 +149,9 @@
   footer{padding:36px 0 60px;font-size:12px;color:var(--slate)}
 
   @media(max-width:620px){
+    .howto{grid-template-columns:1fr}
+    .balgrid{height:90px;gap:2px}
+    .blab{font-size:7px}
     .grid{height:140px;gap:2px}
     .mlab{font-size:8px}
     .inputs{grid-template-columns:1fr}
@@ -193,21 +222,36 @@
     <div class="step four">
       <span class="n">4</span>
       <div class="body">
-        <span class="t">Now actually do it with your paycheck.</span>
-        <span class="d">Open a second checking or savings account. Call it Rent. Every month, move your self-prorated number into it, starting with month one, even though you owe $0 that month. Pay every rent bill out of that account and nothing else. If you're paid twice a month, move half each payday and never think about it again.</span>
+        <span class="t">Now do it with your paycheck.</span>
 
-        <div class="sched">
-          <div class="srow"><span class="l">Move into the Rent account, every month</span><span class="r" id="p1">$1,500</span></div>
-          <div class="srow"><span class="l">If paid twice a month, each payday</span><span class="r" id="p2">$750</span></div>
-          <div class="srow"><span class="l">If paid every 2 weeks (26 checks), each check</span><span class="r" id="p3">$692.31</span></div>
-          <div class="srow hl"><span class="l">Balance sitting there when the free months end</span><span class="r" id="p4">$3,000</span></div>
-          <div class="srow"><span class="l">Then each month it pays out</span><span class="r" id="p5">$1,800</span></div>
-          <div class="srow"><span class="l">Account balance on the last day of the lease</span><span class="r" id="p6">$0</span></div>
+        <div class="howto">
+          <div class="ht">
+            <span class="ht-n">A</span>
+            <div><b>Open a second account.</b><br>Name it Rent.</div>
+          </div>
+          <div class="ht">
+            <span class="ht-n">B</span>
+            <div><b>Auto-transfer <span id="h2">$1,500</span> in, every month.</b><br>Start month one, even though you owe $0.</div>
+          </div>
+          <div class="ht">
+            <span class="ht-n">C</span>
+            <div><b>Pay rent only from it.</b><br>Nothing else touches it.</div>
+          </div>
         </div>
 
-        <p style="font-size:14px;color:#3f4a55;margin-top:14px;max-width:58ch">
-          That buffer is the whole point. It drains at <strong style="color:#101418">$300 a month</strong> once the real bills start, and it hits exactly $0 the month your lease ends. Your budget never sees $1,800. It only ever sees <strong style="color:#101418">$1,500</strong>.
-        </p>
+        <div class="balwrap">
+          <div class="bal-head">
+            <b>Your Rent account</b>
+            <span class="bal-peak">Fills to <span id="p4">$3,000</span>, empties to $0</span>
+          </div>
+          <div class="balgrid" id="balgrid" aria-hidden="true"></div>
+          <div class="bal-axis">
+            <span class="ba-l"><i class="up"></i>Filling up</span>
+            <span class="ba-l"><i class="dn"></i>Paying the <span id="p5">$1,800</span> bills</span>
+          </div>
+        </div>
+
+        <p class="kicker">You never feel <span class="strike" id="kBase">$1,800</span>. You only feel <b id="kReal">$1,500</b>.</p>
       </div>
     </div>
   </div>
@@ -248,14 +292,40 @@
     $('s3').textContent = m0(total)+' ÷ '+term+' = '+m2(real);
     $('ans').textContent = m2(real)+' / mo';
 
-    $('p1').textContent = m2(real);
-    $('p2').textContent = m2(real/2);
-    $('p3').textContent = m2(total/26);
+    $('h2').textContent = m2(real);
     $('p4').textContent = m2(real*free);
     $('p5').textContent = m0(rent);
-    $('p6').textContent = '$0';
+    $('kBase').textContent = m0(rent);
+    $('kReal').textContent = m2(real);
 
+    drawBalance(term,free,rent,real);
     drawChart(term,free,rent,real);
+  }
+
+  /* running balance of the Rent account, month by month */
+  const balgrid=$('balgrid'), bbars=[];
+  function buildBal(term){
+    balgrid.innerHTML=''; bbars.length=0;
+    balgrid.style.gridTemplateColumns='repeat('+term+',1fr)';
+    for(let i=0;i<term;i++){
+      const c=document.createElement('div'); c.className='bcol';
+      const b=document.createElement('div'); b.className='bbar';
+      const l=document.createElement('div'); l.className='blab'; l.textContent=i+1;
+      c.appendChild(b); c.appendChild(l); balgrid.appendChild(c); bbars.push(b);
+    }
+  }
+  function drawBalance(term,free,rent,real){
+    if(bbars.length!==term) buildBal(term);
+    const peak = real*free || 1;
+    let bal=0;
+    for(let i=0;i<term;i++){
+      bal += real;
+      if(i>=free) bal -= rent;
+      const b=bbars[i];
+      b.className='bbar '+(i<free?'up':'dn');
+      b.style.height=Math.max(0,(bal/peak)*100)+'%';
+      b.title='Month '+(i+1)+': '+m2(bal);
+    }
   }
 
   const grid=$('grid'), cap=$('cap'), key=$('key'), bars=[];
@@ -299,7 +369,7 @@
   up.onclick=()=>set(false); pr.onclick=()=>set(true);
 
   ['iRent','iFree','iTerm'].forEach(id=>$(id).addEventListener('input',render));
-  build(12); render();
+  build(12); buildBal(12); render();
 })();
 </script>
 </body>
