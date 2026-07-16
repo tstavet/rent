@@ -113,6 +113,39 @@
   .kicker b{color:var(--pay);font-weight:700}
   .strike{text-decoration:line-through;opacity:.65}
 
+  /* TOOLTIPS */
+  .balwrap,.chart{position:relative}
+  .bcol,.col{cursor:pointer}
+  .bcol:hover .bbar,.col:hover .bar{filter:brightness(1.12)}
+  .bcol .hit,.col .hit{position:absolute;inset:0;z-index:2}
+  .tip{
+    position:absolute;z-index:20;pointer-events:none;opacity:0;
+    transform:translate(-50%,-100%);
+    background:var(--ink);color:#fff;border-radius:6px;
+    padding:9px 11px;min-width:130px;
+    transition:opacity .12s;
+    box-shadow:0 6px 20px rgba(16,20,24,.28);
+  }
+  .tip.on{opacity:1}
+  .tip::after{
+    content:"";position:absolute;left:50%;top:100%;
+    transform:translateX(-50%);border:6px solid transparent;
+    border-top-color:var(--ink);
+  }
+  .tip-h{
+    font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    font-weight:700;color:#9fb0ad;margin-bottom:5px;
+  }
+  .tip-r{display:flex;justify-content:space-between;gap:14px;font-size:12px;padding:2px 0}
+  .tip-r b{font-family:'JetBrains Mono',monospace;font-weight:600}
+  .tip-r.in b{color:#5fd3a8}
+  .tip-r.out b{color:#ffb4a2}
+  .tip-r.tot{
+    border-top:1px solid rgba(255,255,255,.22);
+    margin-top:5px;padding-top:6px;font-weight:700;
+  }
+  .tip-r.tot b{color:var(--free)}
+
   /* CHART */
   .chart{border:2px solid var(--ink);border-radius:6px;padding:18px 16px 14px;margin-top:34px}
   .chart h2{font-family:'Fraunces',serif;font-size:21px;margin-bottom:4px}
@@ -168,7 +201,7 @@
 
   <header>
     <h1>How to <mark>self-prorate</mark> your rent</h1>
-    <p class="sub">Your lease says two months free, then full price. Self-prorating means you ignore that and pay yourself the same amount every month instead.</p>
+    <p class="sub">Your lease says two months free, then full price. Self-prorating means you spread the savings on those free months across all of your payments to reduce each one Here's how it works.</p>
   </header>
 
   <div class="calc">
@@ -245,6 +278,7 @@
             <span class="bal-peak">Fills to <span id="p4">$3,000</span>, empties to $0</span>
           </div>
           <div class="balgrid" id="balgrid" aria-hidden="true"></div>
+          <div class="tip" id="balTip"></div>
           <div class="bal-axis">
             <span class="ba-l"><i class="up"></i>Filling up</span>
             <span class="ba-l"><i class="dn"></i>Paying the <span id="p5">$1,800</span> bills</span>
@@ -266,6 +300,7 @@
     </div>
 
     <div class="grid" id="grid" aria-hidden="true"></div>
+    <div class="tip" id="mainTip"></div>
     <p class="caption" id="cap">Pay $0 for 2 months, then $1,800 for the other 10</p>
     <div class="key" id="key"></div>
   </div>
@@ -303,33 +338,64 @@
   }
 
   /* running balance of the Rent account, month by month */
-  const balgrid=$('balgrid'), bbars=[];
+  const balgrid=$('balgrid'), balTip=$('balTip'), bbars=[], bcols=[];
+  let balData=[];
+
   function buildBal(term){
-    balgrid.innerHTML=''; bbars.length=0;
+    balgrid.innerHTML=''; bbars.length=0; bcols.length=0;
     balgrid.style.gridTemplateColumns='repeat('+term+',1fr)';
     for(let i=0;i<term;i++){
       const c=document.createElement('div'); c.className='bcol';
       const b=document.createElement('div'); b.className='bbar';
       const l=document.createElement('div'); l.className='blab'; l.textContent=i+1;
-      c.appendChild(b); c.appendChild(l); balgrid.appendChild(c); bbars.push(b);
-    }
-  }
-  function drawBalance(term,free,rent,real){
-    if(bbars.length!==term) buildBal(term);
-    const peak = real*free || 1;
-    let bal=0;
-    for(let i=0;i<term;i++){
-      bal += real;
-      if(i>=free) bal -= rent;
-      const b=bbars[i];
-      b.className='bbar '+(i<free?'up':'dn');
-      b.style.height=Math.max(0,(bal/peak)*100)+'%';
-      b.title='Month '+(i+1)+': '+m2(bal);
+      c.appendChild(b); c.appendChild(l); balgrid.appendChild(c);
+      bbars.push(b); bcols.push(c);
+      bindTip(c, balTip, i, ()=>balData[i]);
     }
   }
 
-  const grid=$('grid'), cap=$('cap'), key=$('key'), bars=[];
-  let pro=false;
+  function drawBalance(term,free,rent,real){
+    if(bbars.length!==term) buildBal(term);
+    const peak = real*free || 1;
+    let bal=0; balData=[];
+    for(let i=0;i<term;i++){
+      const out = i<free ? 0 : rent;
+      bal += real - out;
+      balData.push({html:
+        '<div class="tip-h">Month '+(i+1)+'</div>'+
+        '<div class="tip-r in"><span>You put in</span><b>+'+m2(real)+'</b></div>'+
+        '<div class="tip-r out"><span>Rent due</span><b>'+(out?'−'+m0(out):'$0')+'</b></div>'+
+        '<div class="tip-r tot"><span>Balance</span><b>'+m2(bal)+'</b></div>'
+      });
+      const b=bbars[i];
+      b.className='bbar '+(i<free?'up':'dn');
+      b.style.height=Math.max(0,(bal/peak)*100)+'%';
+    }
+  }
+
+  /* shared tooltip binding */
+  function bindTip(col, tip, i, getData){
+    const show=()=>{
+      const d=getData(); if(!d) return;
+      tip.innerHTML=d.html;
+      const host=tip.parentElement.getBoundingClientRect();
+      const r=col.getBoundingClientRect();
+      const x=r.left-host.left+r.width/2;
+      const y=r.top-host.top-8;
+      tip.style.left=Math.max(72,Math.min(host.width-72,x))+'px';
+      tip.style.top=y+'px';
+      tip.classList.add('on');
+    };
+    const hide=()=>tip.classList.remove('on');
+    col.addEventListener('mouseenter',show);
+    col.addEventListener('mousemove',show);
+    col.addEventListener('mouseleave',hide);
+    col.addEventListener('touchstart',e=>{show();},{passive:true});
+    col.addEventListener('touchend',hide);
+  }
+
+  const grid=$('grid'), cap=$('cap'), key=$('key'), mainTip=$('mainTip'), bars=[];
+  let pro=false, mainData=[];
 
   function build(term){
     grid.innerHTML=''; bars.length=0;
@@ -339,19 +405,32 @@
       const b=document.createElement('div'); b.className='bar';
       const l=document.createElement('div'); l.className='mlab'; l.textContent=i+1;
       c.appendChild(b); c.appendChild(l); grid.appendChild(c); bars.push(b);
+      bindTip(c, mainTip, i, ()=>mainData[i]);
     }
   }
 
   function drawChart(term,free,rent,real){
     if(bars.length!==term) build(term);
+    mainData=[];
     bars.forEach((b,i)=>{
       const isFree = i<free;
       if(pro){
         b.className='bar '+(isFree?'save':'pay');
         b.style.height=(real/rent*100)+'%';
+        mainData.push({html:
+          '<div class="tip-h">Month '+(i+1)+'</div>'+
+          '<div class="tip-r in"><span>Out of your pocket</span><b>'+m2(real)+'</b></div>'+
+          '<div class="tip-r out"><span>Landlord gets</span><b>'+(isFree?'$0':m0(rent))+'</b></div>'+
+          '<div class="tip-r tot"><span>'+(isFree?'Banked for later':'Covered by your account')+'</span><b>'+(isFree?m2(real):m0(rent))+'</b></div>'
+        });
       }else{
         b.className='bar '+(isFree?'free':'pay');
         b.style.height=isFree?'18%':'100%';
+        mainData.push({html:
+          '<div class="tip-h">Month '+(i+1)+'</div>'+
+          '<div class="tip-r out"><span>Landlord charges</span><b>'+(isFree?'$0':m0(rent))+'</b></div>'+
+          '<div class="tip-r tot"><span>'+(isFree?'Free month':'Full rent due')+'</span><b>'+(isFree?'FREE':m0(rent))+'</b></div>'
+        });
       }
     });
 
