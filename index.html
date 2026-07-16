@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>How to self-prorate your rent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: only light;
+    --ink:#101418;
+    --slate:#3f4a55;
+    --pay:#0a7d5a;
+    --free:#f5b301;
+    --line:#d9dee4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:#fff}
+  body{
+    background:#fff;color:#101418;
+    font-family:'Inter',system-ui,sans-serif;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:0 22px}
+
+  header{padding:52px 0 30px}
+  h1{
+    font-family:'Fraunces',serif;font-weight:700;
+    font-size:clamp(32px,6.2vw,50px);line-height:1.06;
+    letter-spacing:-.02em;max-width:16ch;
+  }
+  h1 mark{background:var(--free);color:#101418;padding:0 .12em;border-radius:3px}
+  .sub{margin-top:18px;font-size:17px;color:var(--slate);max-width:54ch}
+
+  /* INPUTS */
+  .calc{border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+  .inputs{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:2px solid var(--ink)}
+  .field{padding:14px 16px;border-right:1px solid var(--line)}
+  .field:last-child{border-right:0}
+  .field label{
+    display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    font-weight:700;color:var(--slate);margin-bottom:6px;
+  }
+  .field input{
+    width:100%;font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;
+    border:0;border-bottom:2px solid var(--line);background:#fff;color:#101418;padding:2px 0;
+  }
+  .field input:focus{outline:0;border-bottom-color:var(--pay)}
+
+  /* STEPS */
+  .step{
+    display:flex;gap:14px;padding:18px 20px;border-bottom:1px solid var(--line);
+    align-items:flex-start;
+  }
+  .step .n{
+    font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;
+    color:#fff;background:var(--ink);border-radius:4px;
+    padding:3px 8px;flex-shrink:0;margin-top:2px;
+  }
+  .step .body{flex:1}
+  .step .t{font-size:16px;font-weight:600;display:block}
+  .step .d{font-size:14px;color:var(--slate);margin-top:2px}
+  .step .v{
+    font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;
+    white-space:nowrap;margin-top:8px;display:inline-block;
+    background:#f2f5f7;border-radius:4px;padding:4px 10px;
+  }
+  .step.four{background:#fff9e3;border-bottom:0}
+  .step.four .n{background:var(--free);color:#101418}
+
+  .answer{
+    background:var(--pay);color:#fff;padding:16px 20px;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    border-bottom:2px solid var(--ink);
+  }
+  .answer .t{font-weight:700;font-size:15px}
+  .answer .v{font-family:'Fraunces',serif;font-size:30px;font-weight:700;white-space:nowrap}
+
+  /* PAYCHECK TABLE */
+  .sched{margin-top:12px;border-top:1px solid var(--line)}
+  .srow{
+    display:flex;justify-content:space-between;gap:12px;
+    padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;
+  }
+  .srow .l{color:var(--slate)}
+  .srow .r{font-family:'JetBrains Mono',monospace;font-weight:600;white-space:nowrap}
+  .srow.hl .r{color:var(--pay)}
+
+  /* CHART */
+  .chart{border:2px solid var(--ink);border-radius:6px;padding:18px 16px 14px;margin-top:34px}
+  .chart h2{font-family:'Fraunces',serif;font-size:21px;margin-bottom:4px}
+  .chart .lede{font-size:14px;color:var(--slate);margin-bottom:16px;max-width:56ch}
+  .switch{display:flex;border:2px solid var(--ink);border-radius:4px;width:max-content;overflow:hidden;margin-bottom:18px}
+  .switch button{
+    font-family:'Inter';font-size:13px;font-weight:600;padding:10px 14px;
+    background:#fff;border:0;cursor:pointer;color:var(--ink);transition:background .18s,color .18s;
+  }
+  .switch button+button{border-left:2px solid var(--ink)}
+  .switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .switch button:focus-visible{outline:3px solid var(--pay);outline-offset:2px}
+  .grid{display:grid;gap:4px;align-items:end;height:180px}
+  .col{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .bar{width:100%;border-radius:3px 3px 0 0;transition:height .5s cubic-bezier(.4,0,.2,1),background .3s}
+  .bar.pay{background:var(--pay);border:2px solid var(--pay);border-bottom:0}
+  .bar.free{background:var(--free);border:2px solid var(--ink);border-bottom:0}
+  .bar.save{background:#fff;border:2px dashed var(--pay);border-bottom:0}
+  .mlab{
+    font-family:'JetBrains Mono',monospace;font-size:10px;text-align:center;
+    color:var(--slate);padding-top:7px;border-top:2px solid var(--ink);margin-top:4px;
+  }
+  .caption{font-size:14px;font-weight:600;text-align:center;margin-top:14px}
+  .key{
+    display:flex;flex-wrap:wrap;gap:16px;justify-content:center;
+    margin-top:12px;font-size:12px;color:var(--slate);
+  }
+  .key span{display:flex;align-items:center;gap:6px}
+  .key i{width:12px;height:12px;border-radius:2px;display:block}
+  .key i.pay{background:var(--pay)}
+  .key i.free{background:var(--free);border:1.5px solid var(--ink)}
+  .key i.save{background:#fff;border:1.5px dashed var(--pay)}
+
+  footer{padding:36px 0 60px;font-size:12px;color:var(--slate)}
+
+  @media(max-width:620px){
+    .grid{height:140px;gap:2px}
+    .mlab{font-size:8px}
+    .inputs{grid-template-columns:1fr}
+    .field{border-right:0;border-bottom:1px solid var(--line)}
+    .field:last-child{border-bottom:0}
+    .answer{flex-direction:column;align-items:flex-start;gap:4px}
+    header{padding:36px 0 22px}
+    .step{padding:16px 14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>How to <mark>self-prorate</mark> your rent</h1>
+    <p class="sub">Your lease says two months free, then full price. Self-prorating means you ignore that and pay yourself the same amount every month instead.</p>
+  </header>
+
+  <div class="calc">
+    <div class="inputs">
+      <div class="field">
+        <label for="iRent">Rent on the lease</label>
+        <input id="iRent" type="number" value="1800" min="1" step="50" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="iFree">Months free</label>
+        <input id="iFree" type="number" value="2" min="0" max="11" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="iTerm">Lease length</label>
+        <input id="iTerm" type="number" value="12" min="1" max="36" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="step">
+      <span class="n">1</span>
+      <div class="body">
+        <span class="t">Count the months you actually pay for.</span>
+        <span class="d">Lease length minus the free months.</span>
+        <span class="v" id="s1">12 − 2 = 10 months</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <span class="n">2</span>
+      <div class="body">
+        <span class="t">Add up every dollar you owe for the year.</span>
+        <span class="d">Paid months times the rent on the lease.</span>
+        <span class="v" id="s2">10 × $1,800 = $18,000</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <span class="n">3</span>
+      <div class="body">
+        <span class="t">Spread it across every month of the lease.</span>
+        <span class="d">Divide by the full term, free months included.</span>
+        <span class="v" id="s3">$18,000 ÷ 12 = $1,500</span>
+      </div>
+    </div>
+
+    <div class="answer">
+      <span class="t">Your self-prorated rent</span>
+      <span class="v" id="ans">$1,500 / mo</span>
+    </div>
+
+    <div class="step four">
+      <span class="n">4</span>
+      <div class="body">
+        <span class="t">Now actually do it with your paycheck.</span>
+        <span class="d">Open a second checking or savings account. Call it Rent. Every month, move your self-prorated number into it, starting with month one, even though you owe $0 that month. Pay every rent bill out of that account and nothing else. If you're paid twice a month, move half each payday and never think about it again.</span>
+
+        <div class="sched">
+          <div class="srow"><span class="l">Move into the Rent account, every month</span><span class="r" id="p1">$1,500</span></div>
+          <div class="srow"><span class="l">If paid twice a month, each payday</span><span class="r" id="p2">$750</span></div>
+          <div class="srow"><span class="l">If paid every 2 weeks (26 checks), each check</span><span class="r" id="p3">$692.31</span></div>
+          <div class="srow hl"><span class="l">Balance sitting there when the free months end</span><span class="r" id="p4">$3,000</span></div>
+          <div class="srow"><span class="l">Then each month it pays out</span><span class="r" id="p5">$1,800</span></div>
+          <div class="srow"><span class="l">Account balance on the last day of the lease</span><span class="r" id="p6">$0</span></div>
+        </div>
+
+        <p style="font-size:14px;color:#3f4a55;margin-top:14px;max-width:58ch">
+          That buffer is the whole point. It drains at <strong style="color:#101418">$300 a month</strong> once the real bills start, and it hits exactly $0 the month your lease ends. Your budget never sees $1,800. It only ever sees <strong style="color:#101418">$1,500</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart">
+    <h2>What this looks like month by month</h2>
+    <p class="lede">Flip between what the landlord charges you and what you actually feel.</p>
+
+    <div class="switch" role="group" aria-label="Which view to show">
+      <button id="btnUp" aria-pressed="true">What the lease charges</button>
+      <button id="btnPro" aria-pressed="false">What you feel</button>
+    </div>
+
+    <div class="grid" id="grid" aria-hidden="true"></div>
+    <p class="caption" id="cap">Pay $0 for 2 months, then $1,800 for the other 10</p>
+    <div class="key" id="key"></div>
+  </div>
+
+  <footer>Example numbers. Real leases vary, so read yours.</footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const m0=n=>'$'+Math.round(n).toLocaleString('en-US');
+  const m2=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:(Math.abs(n%1)>0.004?2:0),maximumFractionDigits:2});
+
+  function render(){
+    const term=Math.max(1,Math.min(36,parseInt($('iTerm').value)||12));
+    const free=Math.max(0,Math.min(term-1,parseInt($('iFree').value)||0));
+    const rent=Math.max(1,parseInt($('iRent').value)||1);
+    const paid=term-free;
+    const total=paid*rent;
+    const real=total/term;
+
+    $('s1').textContent = term+' − '+free+' = '+paid+' month'+(paid===1?'':'s');
+    $('s2').textContent = paid+' × '+m0(rent)+' = '+m0(total);
+    $('s3').textContent = m0(total)+' ÷ '+term+' = '+m2(real);
+    $('ans').textContent = m2(real)+' / mo';
+
+    $('p1').textContent = m2(real);
+    $('p2').textContent = m2(real/2);
+    $('p3').textContent = m2(total/26);
+    $('p4').textContent = m2(real*free);
+    $('p5').textContent = m0(rent);
+    $('p6').textContent = '$0';
+
+    drawChart(term,free,rent,real);
+  }
+
+  const grid=$('grid'), cap=$('cap'), key=$('key'), bars=[];
+  let pro=false;
+
+  function build(term){
+    grid.innerHTML=''; bars.length=0;
+    grid.style.gridTemplateColumns='repeat('+term+',1fr)';
+    for(let i=0;i<term;i++){
+      const c=document.createElement('div'); c.className='col';
+      const b=document.createElement('div'); b.className='bar';
+      const l=document.createElement('div'); l.className='mlab'; l.textContent=i+1;
+      c.appendChild(b); c.appendChild(l); grid.appendChild(c); bars.push(b);
+    }
+  }
+
+  function drawChart(term,free,rent,real){
+    if(bars.length!==term) build(term);
+    bars.forEach((b,i)=>{
+      const isFree = i<free;
+      if(pro){
+        b.className='bar '+(isFree?'save':'pay');
+        b.style.height=(real/rent*100)+'%';
+      }else{
+        b.className='bar '+(isFree?'free':'pay');
+        b.style.height=isFree?'18%':'100%';
+      }
+    });
+
+    cap.textContent = pro
+      ? 'You move '+m2(real)+' out every month, all '+term+' months'
+      : 'Pay $0 for '+free+' month'+(free===1?'':'s')+', then '+m0(rent)+' for the other '+(term-free);
+
+    key.innerHTML = pro
+      ? '<span><i class="save"></i>Into your Rent account, landlord gets $0</span><span><i class="pay"></i>Into your Rent account, it pays the landlord</span>'
+      : '<span><i class="free"></i>Free month, you owe nothing</span><span><i class="pay"></i>Full rent due</span>';
+  }
+
+  const up=$('btnUp'), pr=$('btnPro');
+  const set=p=>{pro=p;up.setAttribute('aria-pressed',String(!p));pr.setAttribute('aria-pressed',String(p));render();};
+  up.onclick=()=>set(false); pr.onclick=()=>set(true);
+
+  ['iRent','iFree','iTerm'].forEach(id=>$(id).addEventListener('input',render));
+  build(12); render();
+})();
+</script>
+</body>
+</html>
